@@ -18,6 +18,7 @@ message : message.test
 
 clean:
 	@rm -f build/*.o
+	@rm -f Pipe_file/*.fifo
 
 deepclean: clean
 	@rm -rf build

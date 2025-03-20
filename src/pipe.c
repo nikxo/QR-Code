@@ -2,6 +2,7 @@
 #include "headers/log.h"
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <string.h>
 /* ToDo: Add/Remove includes as needed */
 
 #include <stddef.h> // for NULL
@@ -11,43 +12,94 @@
 #include <fcntl.h>
 #include <errno.h>
 
-int INDEX_FOO = 0;
-int INDEX_BAR = 0;
-#define FOO_TUBE_PATH "../Pipe_file/Foo/"
-#define BAR_TUBE_PATH "../Pipe_file/Bar/"
-
-void pipe_init(Pipe *self, char *message) {
-  char file_path_foo[256];
-  char file_path_bar[256];
-  sprintf(file_path_foo, "%sFoo%d.tube", FOO_TUBE_PATH, INDEX_FOO);
-  sprintf(file_path_bar, "%sBar%d.tube", BAR_TUBE_PATH, INDEX_BAR);
-  self->ds_file_open = open(file_path_foo,O_RDONLY);
-  self->ds_file_write = open(file_path_bar,O_WRONLY);
-  self->message = message;
+void pipe_init(Pipe *self, const char *name_in, const char *name_out) {
+	self->ds_file_open = -1;
+    self->ds_file_write = -1;
+    self->name_in_pipe = strdup(name_in);
+    self->name_out_pipe = strdup(name_out);
 }
 
-Pipe *pipe_new(char *message) {
+Pipe *pipe_new(const char *name_in, const char *name_out) {
   Pipe *new_pipe = (Pipe*)malloc(sizeof(Pipe));
-  new_pipe->message = message;
+  pipe_init(new_pipe, name_in, name_out);
   return new_pipe;
 }
 
 char *pipe_format(const Pipe *self) {
-  /* ToDo */
-  return NULL;
+  int len = 24 + 2 * 4;
+  len += strlen(self->name_in_pipe);
+  len += strlen(self->name_out_pipe);
+
+  char *result = malloc(len * sizeof(char));
+  if (result == NULL) {
+    log_error("Can't allocate %d char: %s", len, strerror(errno));
+    return NULL;
+  }
+
+  sprintf(result, "Pipe{in: '%s':% *d, out: '%s':% *d}", self->name_in_pipe,
+          4, self->ds_file_open, self->name_out_pipe, 4, self->ds_file_write);
+
+  return result;
+}
+
+int init_read(Pipe *self) {
+  int ind = open(self->name_in_pipe, O_RDONLY | O_NONBLOCK);
+  if(ind == -1) {
+    log_error("Can't open %s: %s", self->name_in_pipe, strerror(errno));
+    return -1;
+  }
+  self->ds_file_open = ind;
+  return 0;
 }
 
 int pipe_read(Pipe *self, char buffer[], size_t size) {
-  /* ToDo */
-  return -1;
+  	if(init_read(self) == -1){
+    	return -1;
+	}
+	int ind_read = read(self->ds_file_open, buffer, size);
+
+    if(ind_read == -1){
+       log_error("<pipe_read> : Can't read from %s: %s", self->name_in_pipe, strerror(errno));
+       return -1;
+    }
+    buffer[ind_read] = '\0';
+
+    log_info("<pipe_read> : Read %d bytes from %s", ind_read, self->name_in_pipe);
+    log_info("<pipe_read> : Read : %s", buffer);
+
+  	return ind_read;
+}
+
+int init_write(Pipe *self) {
+  int ind = open(self->name_in_pipe, O_WRONLY | O_NONBLOCK);
+  if(ind == -1) {
+    log_error("<init_write> : Can't open %s: %s", self->name_in_pipe, strerror(errno));
+    return -1;
+  }
+  self->ds_file_write = ind;
+  return 0;
 }
 
 int pipe_write(Pipe *self, char *to_send) {
-  /* ToDo */
-  return -1;
+  if(init_write(self) == -1){
+    return -1;
+  }
+
+  int ind_write = write(self->ds_file_write, to_send, strlen(to_send));
+
+  if(ind_write == -1){
+    log_error("<pip_write> : Can't write to %s: %s", self->name_in_pipe, strerror(errno));
+    return -1;
+  }
+
+  log_info("<pip_write> : %d bytes written to %s", ind_write, self->name_out_pipe);
+
+  return ind_write;
 }
 
-void pipe_free(Pipe *self) { /* ToDo */ }
+void pipe_free(Pipe *self) {
+
+ }
 
 #ifdef TEST
 
@@ -55,17 +107,17 @@ void pipe_free(Pipe *self) { /* ToDo */ }
 #include <stdlib.h> // free
 #include <string.h> // for strcmp
 
-const char *TEST_PIPE_NAME = "/tmp/test.fifo";
+const char *TEST_PIPE_NAME = "Pipe_file/test.fifo";
 
 void test_pipe_init() {
   Pipe p;
-  pipe_init(&p, "test");
+  pipe_init(&p, TEST_PIPE_NAME, TEST_PIPE_NAME);
   pipe_free(&p);
   log_info("Init test Ok.");
 }
 
 void test_pipe_new() {
-  Pipe *p = pipe_new("test");
+  Pipe *p = pipe_new(TEST_PIPE_NAME, TEST_PIPE_NAME);
   assert(p != NULL);
   pipe_free(p);
   log_info("New test Ok.");
@@ -73,7 +125,7 @@ void test_pipe_new() {
 
 void test_pipe_format() {
   Pipe p;
-  pipe_init(&p,"test");
+  pipe_init(&p, TEST_PIPE_NAME, TEST_PIPE_NAME);
   char *s = pipe_format(&p);
   assert(s != NULL);
   log_debug("Debug pipe: \"%s\"\n", s);
@@ -86,7 +138,7 @@ void test_pipe_write_read() {
   Pipe p;
   char buffer[256];
   buffer[0] = '\0';
-  pipe_init(&p,"test");
+  pipe_init(&p, TEST_PIPE_NAME, TEST_PIPE_NAME);
 
   // When in Blocking mode, Named pipe need to be opened before writing
   int res = pipe_read(&p, buffer, 256);

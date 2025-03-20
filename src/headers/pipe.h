@@ -6,14 +6,15 @@
 typedef struct Pipe {
   int ds_file_open ;
   int ds_file_write ;
-  char *message ;
+  char *name_in_pipe ;
+  char *name_out_pipe ;
 } Pipe;
 
 // Initialize a Pipe
-void pipe_init(Pipe *self, char *message);
+void pipe_init(Pipe *self, const char *name_in, const char *name_out);
 
 // Create a new Pipe
-Pipe *pipe_new(char *message);
+Pipe *pipe_new(const char *name_in, const char *name_out);
 
 // Format a Pipe to be printed as debug
 char *pipe_format(const Pipe *self);
