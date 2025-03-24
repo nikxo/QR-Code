@@ -30,6 +30,7 @@ char *pipe_format(const Pipe *self) {
   len += strlen(self->name_in_pipe);
   len += strlen(self->name_out_pipe);
 
+
   char *result = malloc(len * sizeof(char));
   if (result == NULL) {
     log_error("Can't allocate %d char: %s", len, strerror(errno));
@@ -97,9 +98,15 @@ int pipe_write(Pipe *self, char *to_send) {
   return ind_write;
 }
 
-void pipe_free(Pipe *self) {
+void pipe_destroy(Pipe *self) {
+	free(self->name_in_pipe);
+    free(self->name_out_pipe);
+}
 
- }
+void pipe_free(Pipe *self) {
+	pipe_destroy(self);
+    free(self);
+}
 
 #ifdef TEST
 
@@ -112,7 +119,7 @@ const char *TEST_PIPE_NAME = "Pipe_file/test.fifo";
 void test_pipe_init() {
   Pipe p;
   pipe_init(&p, TEST_PIPE_NAME, TEST_PIPE_NAME);
-  pipe_free(&p);
+  pipe_destroy(&p);
   log_info("Init test Ok.");
 }
 
@@ -130,7 +137,7 @@ void test_pipe_format() {
   assert(s != NULL);
   log_debug("Debug pipe: \"%s\"\n", s);
   free(s);
-  pipe_free(&p);
+  pipe_destroy(&p);
   log_info("Format test Ok.");
 }
 
@@ -151,7 +158,7 @@ void test_pipe_write_read() {
   assert(res == 3);
 
   assert(strcmp(buffer, "foo") == 0);
-  pipe_free(&p);
+  pipe_destroy(&p);
   log_info("Write/Read test Ok.");
 }
 
