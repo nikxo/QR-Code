@@ -100,12 +100,12 @@ int pipe_write(Pipe *self, char *to_send) {
 
 void pipe_destroy(Pipe *self) {
 	free(self->name_in_pipe);
-  free(self->name_out_pipe);
+    free(self->name_out_pipe);
 }
 
 void pipe_free(Pipe *self) {
 	pipe_destroy(self);
-  free(self);
+    free(self);
 }
 
 #ifdef TEST
