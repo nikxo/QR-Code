@@ -11,18 +11,68 @@ HEADERS = $(filter-out src/headers/log.h, $(wildcard src/headers/*.h))
 CODE = $(filter-out src/log.c, $(wildcard src/*.c))
 SOURCES = $(CODE) $(HEADERS)
 
-## TOP LEVEL RULES
-all: pipe.test
+## SYS
+CLIENT = sys/client/
+DATA = sys/data/
+ROUTAGE = sys/routage/
+TEST = sys/tests/
+BUILD = sys/build/
+CLIENT_EXEC = ./sys/tests/client
+ROUTAGE_EXEC = ./sys/tests/routage
+DATA_EXEC = ./sys/tests/data
 
+
+## TOP LEVEL RULES
+pipe: pipe.test
 message : message.test
 
+routage : routage_test
+client : client_test
+data : data_test
+
+## SYS comp
+
+routage_build :
+	@mkdir -p sys/build
+	$(CC) $(CFLAGS) -c $(ROUTAGE)routage.c -o $(BUILD)routage.o
+
+routage_test : routage_build
+	@mkdir -p sys/tests
+	$(CC) -D TEST $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c
+	$(ROUTAGE_EXEC)
+
+client_build :
+	@mkdir -p sys/build
+	$(CC) $(CFLAGS) -c $(CLIENT)client.c -o $(BUILD)client.o
+
+client_test : client_build
+	@mkdir -p sys/tests
+	$(CC) -D TEST $(CFLAGS) -o $(TEST)client $(CLIENT)client.c
+	$(CLIENT_EXEC)
+
+
+data_build :
+	@mkdir -p sys/build
+	$(CC) $(CFLAGS) -c $(DATA)data.c -o $(BUILD)data.o
+
+data_test : data_build
+	@mkdir -p sys/tests
+	$(CC) -D TEST $(CFLAGS) -o $(TEST)data $(DATA)data.c
+	$(DATA_EXEC)
+
+## pipe // message
 clean:
 	@rm -f build/*.o
+	@rm -f tests/*
 	@rm -f Pipe_file/*.fifo
+	@rm -f sys/tests/*
+	@rm -f sys/build/*.o
 
 deepclean: clean
 	@rm -rf build
 	@rm -rf tests
+	@rm -rf sys/build
+	@rm -rf sys/tests
 
 format: $(SOURCES)
 	clang-format -i $^
