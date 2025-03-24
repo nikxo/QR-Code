@@ -1,6 +1,7 @@
 //
 // Created by nico on 24/03/25.
 //
+
 #include "client.h"
 #include "../../src/headers/message.h"
 #include "../../src//headers/pipe.h"
@@ -18,7 +19,6 @@ int validation (const char *id){
      }
    }
    return 1;
-  }
 }
 
 int main(){
