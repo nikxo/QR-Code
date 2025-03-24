@@ -22,6 +22,5 @@ int validation (const char *id){
 }
 
 int main(){
-
-
+  prinf("Hello World!");
 }
