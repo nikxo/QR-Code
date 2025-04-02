@@ -44,14 +44,20 @@ char *pipe_format(const Pipe *self) {
 }
 
 int init_read(Pipe *self) {
-  	int ind = open(self->name_in_pipe, O_RDONLY | O_NONBLOCK);
-  	if(ind == -1) {
-  	  log_error("Can't open %s: %s", self->name_in_pipe, strerror(errno));
-  	  return -1;
-  	}
-  	self->ds_file_open = ind;
-  	return 0;
+	if (self->ds_file_open != -1) {
+		return 0;
+	}
+
+	int ind = open(self->name_in_pipe, O_RDONLY | O_NONBLOCK);
+	if (ind == -1) {
+		log_error("Can't open %s: %s", self->name_in_pipe, strerror(errno));
+		return -1;
+	}
+
+	self->ds_file_open = ind;
+	return 0;
 }
+
 
 int pipe_read(Pipe *self, char buffer[], size_t size) {
   	if(init_read(self) == -1){
@@ -72,9 +78,9 @@ int pipe_read(Pipe *self, char buffer[], size_t size) {
 }
 
 int init_write(Pipe *self) {
-  	int ind = open(self->name_in_pipe, O_WRONLY | O_NONBLOCK);
+  	int ind = open(self->name_out_pipe, O_WRONLY | O_NONBLOCK);
   	if(ind == -1) {
-		log_error("<init_write> : Can't open %s: %s", self->name_in_pipe, strerror(errno));
+		log_error("<init_write> : Can't open %s: %s", self->name_out_pipe, strerror(errno));
 		return -1;
 	}
 	self->ds_file_write = ind;
@@ -89,7 +95,7 @@ int pipe_write(Pipe *self, char *to_send) {
 	int ind_write = write(self->ds_file_write, to_send, strlen(to_send));
 
 	if(ind_write == -1){
-    	log_error("<pip_write> : Can't write to %s: %s", self->name_in_pipe, strerror(errno));
+    	log_error("<pip_write> : Can't write to %s: %s", self->name_out_pipe, strerror(errno));
     	return -1;
 	}
 
