@@ -99,13 +99,25 @@ int pipe_write(Pipe *self, char *to_send) {
 }
 
 void pipe_destroy(Pipe *self) {
+	if (self->ds_file_open != -1) {
+		close(self->ds_file_open);
+		self->ds_file_open = -1;
+	}
+
+	if (self->ds_file_write != -1) {
+		close(self->ds_file_write);
+		self->ds_file_write = -1;
+	}
+
 	free(self->name_in_pipe);
-    free(self->name_out_pipe);
+	free(self->name_out_pipe);
 }
 
 void pipe_free(Pipe *self) {
-	pipe_destroy(self);
-    free(self);
+	if (self != NULL) {
+		pipe_destroy(self);
+		free(self);
+	}
 }
 
 #ifdef TEST

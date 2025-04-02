@@ -20,7 +20,8 @@ BUILD = sys/build/
 CLIENT_EXEC = ./sys/tests/client
 ROUTAGE_EXEC = ./sys/tests/routage
 DATA_EXEC = ./sys/tests/data
-
+LINKER_OBJS = $(BUILD)routage.o $(BUILD)pipe.o $(BUILD)message.o
+LINKER_C = src/pipe.c src/message.c src/log.c
 
 ## TOP LEVEL RULES
 pipe: pipe.test
@@ -38,7 +39,7 @@ routage_build :
 
 routage_test : routage_build
 	@mkdir -p sys/tests
-	$(CC) -D TEST $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c
+	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
 	$(ROUTAGE_EXEC)
 
 client_build :
@@ -50,7 +51,6 @@ client_test : client_build
 	$(CC) -D TEST $(CFLAGS) -o $(TEST)client $(CLIENT)client.c
 	$(CLIENT_EXEC)
 
-
 data_build :
 	@mkdir -p sys/build
 	$(CC) $(CFLAGS) -c $(DATA)data.c -o $(BUILD)data.o
@@ -59,6 +59,7 @@ data_test : data_build
 	@mkdir -p sys/tests
 	$(CC) -D TEST $(CFLAGS) -o $(TEST)data $(DATA)data.c
 	$(DATA_EXEC)
+
 
 ## pipe // message
 clean:
