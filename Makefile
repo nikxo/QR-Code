@@ -48,7 +48,7 @@ client_build :
 
 client_test : client_build
 	@mkdir -p sys/tests
-	$(CC) -D TEST $(CFLAGS) -o $(TEST)client $(CLIENT)client.c
+	$(CC) $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
 	$(CLIENT_EXEC)
 
 data_build :
