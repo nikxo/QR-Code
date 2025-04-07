@@ -62,7 +62,7 @@ client_build :
 
 client_test : client_build
 	@mkdir -p sys/tests
-	$(CC) -D TEST $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
+	$(CC) $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
 	$(CLIENT_EXEC)
 
 data_build :
@@ -79,16 +79,11 @@ data_test : data_build
 clean:
 	@rm -f build/*.o
 	@rm -f tests/*
-	@rm -f Pipe_file/Data/*.fifo
-	@rm -f Pipe_file/Read_From_Routage/*.fifo
-	@rm -f Pipe_file/Write_From_Routage/*.fifo
+	@rm -f Pipe_file/*.fifo
 	@rm -f sys/tests/*
 	@rm -f sys/build/*.o
 
-deepclean_Pipe :
-	@rm -rf Pipe_file
-
-deepclean: clean deepclean_Pipe
+deepclean: clean
 	@rm -rf build
 	@rm -rf tests
 	@rm -rf sys/build
