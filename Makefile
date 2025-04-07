@@ -40,21 +40,27 @@ Pipe_file_init : deepclean_Pipe
 	mkdir Pipe_file/Write_From_Routage
 
 routage_fifo_sim : Pipe_file_init
-	echo "|D|1234|5678|9012|client_0|" > Pipe_file/Read_From_Routage/client_0.fifo
-	echo "|D|1234|5678|9012|client_1|" > Pipe_file/Read_From_Routage/client_1.fifo
-	touch Pipe_file/Read_From_Routage/client_0.fifo
-	touch Pipe_file/Write_From_Routage/client_1.fifo
-	touch Pipe_file/Data/data_0.fifo
-	touch Pipe_file/Data/data_1.fifo
+	mkfifo Pipe_file/Read_From_Routage/client_0
+	mkfifo Pipe_file/Read_From_Routage/client_1
+	mkfifo Pipe_file/Write_From_Routage/client_0
+	mkfifo Pipe_file/Write_From_Routage/client_1
+	mkfifo Pipe_file/Data/data_0
+	mkfifo Pipe_file/Data/data_1
 
 routage_build :
 	@mkdir -p sys/build
 	$(CC) $(CFLAGS) -c $(ROUTAGE)routage.c -o $(BUILD)routage.o
 
-routage_test : routage_build
+routage_test_sim : routage_build routage_fifo_sim
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
 	$(ROUTAGE_EXEC)
+
+routage_test_no_sim : routage_build
+	@mkdir -p sys/tests
+	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
+	$(ROUTAGE_EXEC)
+
 
 client_build :
 	@mkdir -p sys/build
@@ -74,14 +80,18 @@ data_test : data_build
 	$(CC) -D TEST $(CFLAGS) -o $(TEST)data $(DATA)data.c
 	$(DATA_EXEC)
 
-
 ## pipe // message
 clean:
 	@rm -f build/*.o
 	@rm -f tests/*
-	@rm -f Pipe_file/*.fifo
+	@rm -f Pipe_file/Data/*
+	@rm -f Pipe_file/Read_From_Routage/*
+	@rm -f Pipe_file/Write_From_Routage/*
 	@rm -f sys/tests/*
 	@rm -f sys/build/*.o
+
+deepclean_Pipe :
+	@rm -rf Pipe_file
 
 deepclean: clean
 	@rm -rf build
