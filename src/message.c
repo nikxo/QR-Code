@@ -130,8 +130,13 @@ int message_from_string(message *self, const char *string) {
   regex_t regex;
   regmatch_t matches[nmatch];
 
-  int ret = regcomp(&regex, pattern, REG_EXTENDED);
+  // Nettoyage du message
+  char cleaned[1024];
+  strncpy(cleaned, string, sizeof(cleaned));
+  cleaned[sizeof(cleaned) - 1] = '\0';
+  cleaned[strcspn(cleaned, "\r\n")] = '\0';
 
+  int ret = regcomp(&regex, pattern, REG_EXTENDED);
   if (ret != 0) {
     char buffer[255];
     regerror(ret, &regex, buffer, sizeof(buffer));
@@ -140,54 +145,51 @@ int message_from_string(message *self, const char *string) {
     return -3;
   }
 
-  ret = regexec(&regex, string, nmatch, matches, 0);
+  ret = regexec(&regex, cleaned, nmatch, matches, 0);
   if (ret != 0) {
     char buffer[255];
     regerror(ret, &regex, buffer, sizeof(buffer));
-    log_warn("'%s' can't match regex ('%s'): '%s'", string, pattern, buffer);
+    log_warn("'%s' can't match regex ('%s'): '%s'", cleaned, pattern, buffer);
     regfree(&regex);
     return -1;
   }
 
-  self->type = string[matches[1].rm_so];
-
+  self->type = cleaned[matches[1].rm_so];
   if (self->type != 'D' && self->type != 'E' && self->type != 'R') {
-    log_warn("'%c' from '%s' is not a valid type", self->type, string);
+    log_warn("'%c' from '%s' is not a valid type", self->type, cleaned);
     regfree(&regex);
     return -2;
   }
 
-  self->server = get_unsigned(&matches[2], string);
-  self->site = get_unsigned(&matches[3], string);
+  self->server = get_unsigned(&matches[2], cleaned);
+  self->site = get_unsigned(&matches[3], cleaned);
   if (self->server == 0 && self->site != 0) {
-    log_warn("Site without server: '%s'", string);
+    log_warn("Site without server: '%s'", cleaned);
     regfree(&regex);
     return -1;
   }
 
-  self->menu = get_unsigned(&matches[4], string);
+  self->menu = get_unsigned(&matches[4], cleaned);
   if (self->site == 0 && self->menu != 0) {
-    log_warn("Menu without site: '%s'", string);
+    log_warn("Menu without site: '%s'", cleaned);
     regfree(&regex);
     return -1;
   }
 
   if (matches[5].rm_so != -1 && matches[5].rm_so != matches[5].rm_eo) {
     self->content =
-        strndup(string + matches[5].rm_so, matches[5].rm_eo - matches[5].rm_so);
+        strndup(cleaned + matches[5].rm_so, matches[5].rm_eo - matches[5].rm_so);
   } else {
     self->content = NULL;
   }
 
-  if (self->type == 'R' &&
-      (self->content == NULL || strlen(self->content) < 1)) {
+  if (self->type == 'R' && (self->content == NULL || strlen(self->content) < 1)) {
     log_warn("Empty content for response message");
     regfree(&regex);
     return -1;
   }
 
-  if (self->type == 'E' &&
-      (self->content == NULL || strlen(self->content) < 1)) {
+  if (self->type == 'E' && (self->content == NULL || strlen(self->content) < 1)) {
     log_warn("Empty content for error message");
     regfree(&regex);
     return -1;
@@ -196,6 +198,7 @@ int message_from_string(message *self, const char *string) {
   regfree(&regex);
   return 0;
 }
+
 
 // ------------------------------------------------------------------
 
