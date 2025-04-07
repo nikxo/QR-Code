@@ -5,8 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <fcntl.h>
-#include <errno.h>
 #include <string.h>
 #include "routage.h"
 #include "../../src/headers/message.h"
@@ -16,6 +14,9 @@
 #define MESSAGE_SIZE 1024
 #define HANDLER_NB 4
 #define FICHIER_FILE_SIZE 120
+#define DATA_IN "Pipe_file/Data/data_0"
+#define DATA_OUT "Pipe_file/Data/data_1"
+
 
 
 
@@ -24,7 +25,6 @@ typedef struct RoutingEntry {
     unsigned site;
     unsigned menu;
     char *client_pipe_name_in;
-    char *client_pipe_name_out;
     struct RoutingEntry *next;
 } RoutingEntry;
 
@@ -75,10 +75,10 @@ char* multi_pipe_read_client() {
 
     for (int i = 0; i < HANDLER_NB; i++) {
         char buffer_name_in[120];
-        sprintf(buffer_name_in, "Pipe_file/Read_From_Routage/client_%d.fifo", i);
+        sprintf(buffer_name_in, "Pipe_file/Read_From_Routage/client_%d", i);
 
         if (access(buffer_name_in, F_OK) == 0) {
-            printf("Le fichier %s existe. (multi_pipe_read_client)\n", buffer_name_in);
+            // printf("Le fichier %s existe. (multi_pipe_read_client)\n", buffer_name_in);
             strcpy(pipe_tab[i], buffer_name_in);
         } else {
             pipe_tab[i][0] = '\0';
@@ -118,7 +118,7 @@ void init_multi_pipe(Pipe **pipes,char fichiers[HANDLER_NB][FICHIER_FILE_SIZE], 
     for (int i = 0; i < nb_fichiers; i++) {
         if (pipes[i] == NULL) {
             char client_pipe_name_out[FICHIER_FILE_SIZE];
-            sprintf(client_pipe_name_out, "Pipe_file/Write_From_Routage/client_%d.fifo", i);
+            sprintf(client_pipe_name_out, "Pipe_file/Write_From_Routage/client_%d", i);
             pipes[i] = pipe_new(fichiers[i],client_pipe_name_out);
             printf("Pipe %s init.\n", client_pipe_name_out);
         }
@@ -127,23 +127,28 @@ void init_multi_pipe(Pipe **pipes,char fichiers[HANDLER_NB][FICHIER_FILE_SIZE], 
 
 int main(int argc, char *argv[]) {
     Pipe **pipes = malloc(HANDLER_NB * sizeof(Pipe*));
+    Pipe *pipes_data = pipe_new(DATA_IN,DATA_OUT);
 
-    while (1) {
+    while (true) {
         char fichiers_tab[HANDLER_NB][FICHIER_FILE_SIZE];
         char *rs = multi_pipe_read_client();
         int nb_fichiers = result_into_array(rs, fichiers_tab);
+        /*if (nb_fichiers > 0) {
+            printf("\nNombre de fichiers trouvés : %d\n", nb_fichiers);
+            for (int i = 0; i < nb_fichiers; i++) {
+                printf("Fichier %d : %s\n", i, fichiers_tab[i]);
+            }
+        }*/
 
-        printf("Nombre de fichiers trouvés : %d\n", nb_fichiers);
-
-        for (int i = 0; i < nb_fichiers; i++) {
-            printf("Fichier %d : %s\n", i, fichiers_tab[i]);
-        }
         init_multi_pipe(pipes,fichiers_tab,nb_fichiers);
 
 
         char message_from_client[MESSAGE_SIZE];
 
         for (int i = 0; i < nb_fichiers ; i++) {
+            if (pipes[i]->ds_file_open == 1) {
+                continue;
+            }
             int read_rt = pipe_read(pipes[i], message_from_client, MESSAGE_SIZE);
             if (read_rt > 0) {
                 message msg;
@@ -152,10 +157,11 @@ int main(int argc, char *argv[]) {
 
                     RoutingEntry *rt = routing_find(msg.server, msg.site, msg.menu);
                     if (rt) {
-                        log_info("Serveur: %u", rt->server);
-                        log_info("Site: %u", rt->site);
-                        log_info("Menu: %u", rt->menu);
-                        pipe_write(pipes[i], message_from_client);
+                        printf("\n-----Routage content-----");
+                        printf("\nServeur: %u", rt->site);
+                        printf("\nSite: %u", rt->menu);
+                        printf("\nMenu: %u", rt->menu);
+                        pipe_write(pipes_data, message_from_client);
                     }else {
                         log_error("No entry table");
                     }
@@ -165,22 +171,6 @@ int main(int argc, char *argv[]) {
                 message_free(&msg);
             }
         }
-
-        for (int i = 0; i < nb_fichiers; i++) {
-            pipe_free(pipes[i]);
-        }
-
-
-        RoutingEntry *current = routing_table;
-        while (current != NULL) {
-            RoutingEntry *next = current->next;
-            free(current->client_pipe_name_in);
-            free(current);
-            current = next;
-        }
-
     }
-
-
     return 0;
 }
