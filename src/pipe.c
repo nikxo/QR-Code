@@ -70,10 +70,10 @@ int pipe_read(Pipe *self, char buffer[], size_t size) {
        return -1;
     }
     buffer[ind_read] = '\0';
-
-    log_info("<pipe_read> : Read %d bytes from %s", ind_read, self->name_in_pipe);
-    log_info("<pipe_read> : Read : %s", buffer);
-
+	if(ind_read > 0){
+    	log_info("<pipe_read> : Read %d bytes from %s", ind_read, self->name_in_pipe);
+    	log_info("<pipe_read> : Read : %s", buffer);
+	}
   	return ind_read;
 }
 
