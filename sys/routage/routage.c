@@ -1,134 +1,19 @@
 //
 // Created by nico on 24/03/25.
 //
-#include <stddef.h> // for NULL
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
+
+
 #include "routage.h"
-#include "../../src/headers/message.h"
-#include "../../src/headers/pipe.h"
-#include "../../src/headers/log.h"
-
-#define MESSAGE_SIZE 1024
-#define HANDLER_NB 4
-#define FICHIER_FILE_SIZE 120
-#define DATA_IN "Pipe_file/Data/data_0"
-#define DATA_OUT "Pipe_file/Data/data_1"
 
 
-
-
-typedef struct RoutingEntry {
-    unsigned server;
-    unsigned site;
-    unsigned menu;
-    char *client_pipe_name_in;
-    struct RoutingEntry *next;
-} RoutingEntry;
-
-RoutingEntry *routing_table = NULL;
-
-void routing_add(unsigned server, unsigned site, unsigned menu, const char *client_pipe_in) {
-    RoutingEntry *entry = malloc(sizeof(RoutingEntry));
-    entry->server = server;
-    entry->site = site;
-    entry->menu = menu;
-    entry->client_pipe_name_in = strdup(client_pipe_in);
-    entry->next = routing_table;
-    routing_table = entry;
-}
-
-RoutingEntry *routing_find(unsigned server, unsigned site, unsigned menu) {
-    RoutingEntry *current = routing_table;
-    while (current != NULL) {
-        if (current->server == server &&
-            current->site == site &&
-            current->menu == menu) {
-            return current;
-            }
-        current = current->next;
-    }
-    return NULL;
-}
-
-void routing_remove(unsigned server, unsigned site, unsigned menu) {
-    RoutingEntry **indirect = &routing_table;
-    while (*indirect != NULL) {
-        RoutingEntry *entry = *indirect;
-        if (entry->server == server &&
-            entry->site == site &&
-            entry->menu == menu) {
-            *indirect = entry->next;
-            free(entry->client_pipe_name_in);
-            free(entry);
-            return;
-            }
-        indirect = &entry->next;
-    }
-}
-
-char* multi_pipe_read_client() {
-    static char pipe_tab[HANDLER_NB][FICHIER_FILE_SIZE];
-    static char result[250];
-
-    for (int i = 0; i < HANDLER_NB; i++) {
-        char buffer_name_in[120];
-        sprintf(buffer_name_in, "Pipe_file/Read_From_Routage/client_%d", i);
-
-        if (access(buffer_name_in, F_OK) == 0) {
-            // printf("Le fichier %s existe. (multi_pipe_read_client)\n", buffer_name_in);
-            strcpy(pipe_tab[i], buffer_name_in);
-        } else {
-            pipe_tab[i][0] = '\0';
-        }
-    }
-
-    result[0] = '\0';
-    for (int i = 0; i < HANDLER_NB; i++) {
-        if (pipe_tab[i][0] != '\0') {
-            strcat(result, pipe_tab[i]);
-            strcat(result, "\n");
-        }
-    }
-
-    return result;
-}
-
-int result_into_array(char* input, char output[HANDLER_NB][FICHIER_FILE_SIZE]) {
-    int count = 0;
-    char *token = strtok(input, "\n");
-
-    while (token != NULL && count < HANDLER_NB) {
-        strncpy(output[count], token, FICHIER_FILE_SIZE);
-        output[count][FICHIER_FILE_SIZE - 1] = '\0';
-        count++;
-        token = strtok(NULL, "\n");
-    }
-
-    for (int i = count; i < HANDLER_NB; i++) {
-        output[i][0] = '\0';
-    }
-
-    return count;
-}
-
-void init_multi_pipe(Pipe **pipes,char fichiers[HANDLER_NB][FICHIER_FILE_SIZE], int nb_fichiers) {
-    for (int i = 0; i < nb_fichiers; i++) {
-        if (pipes[i] == NULL) {
-            char client_pipe_name_out[FICHIER_FILE_SIZE];
-            sprintf(client_pipe_name_out, "Pipe_file/Write_From_Routage/client_%d", i);
-            pipes[i] = pipe_new(fichiers[i],client_pipe_name_out);
-            printf("Pipe %s init.\n", client_pipe_name_out);
-        }
-    }
-}
 
 int main(int argc, char *argv[]) {
-    Pipe **pipes = malloc(HANDLER_NB * sizeof(Pipe*));
-    Pipe *pipes_data = pipe_new(DATA_IN,DATA_OUT);
+    ServerInfo server[HANDLER_SERVER];
+    Pipe **pipes_client = malloc(HANDLER_NB * sizeof(Pipe*));
+    Pipe **pipes_server = malloc(HANDLER_NB * sizeof(Pipe*));
 
+    int nb_server = create_fifos_from_file("sys/routage/Server_list.txt","Pipe_file/Server/In","Pipe_file/Server/Out",server);
+    init_server_pipe(pipes_server,server,nb_server);
     while (true) {
         char fichiers_tab[HANDLER_NB][FICHIER_FILE_SIZE];
         char *rs = multi_pipe_read_client();
@@ -140,35 +25,62 @@ int main(int argc, char *argv[]) {
             }
         }*/
 
-        init_multi_pipe(pipes,fichiers_tab,nb_fichiers);
-
-
+        init_multi_pipe(pipes_client,fichiers_tab,nb_fichiers);
         char message_from_client[MESSAGE_SIZE];
+        char message_from_data[MESSAGE_SIZE];
 
         for (int i = 0; i < nb_fichiers ; i++) {
-            if (pipes[i]->ds_file_open == 1) {
+            if (pipes_client[i]->ds_file_open == 1) {
                 continue;
             }
-            int read_rt = pipe_read(pipes[i], message_from_client, MESSAGE_SIZE);
+            int read_rt = pipe_read(pipes_client[i], message_from_client, MESSAGE_SIZE);
             if (read_rt > 0) {
                 message msg;
                 if (message_from_string(&msg, message_from_client) == 0) {
-                    routing_add(msg.server, msg.site, msg.menu, pipes[i]->name_out_pipe);
+                    routing_add(msg.server, msg.site, msg.menu, pipes_client[i]->name_out_pipe);
 
                     RoutingEntry *rt = routing_find(msg.server, msg.site, msg.menu);
                     if (rt) {
-                        printf("\n-----Routage content-----");
-                        printf("\nServeur: %u", rt->site);
-                        printf("\nSite: %u", rt->menu);
-                        printf("\nMenu: %u", rt->menu);
-                        pipe_write(pipes_data, message_from_client);
+                        int wr = 0;
+                        for (int i1=0; i1 < nb_server;i1++) {
+                            if (rt->server == server[i1].id) {
+                                log_info("Server Found : %d",server[i1].id);
+                                wr = pipe_write(pipes_server[i1], message_from_client);
+                            }
+                        }
+                        if (wr == 0) {
+                            log_info("Server Not found : %d",rt->server);
+                        }
+
                     }else {
                         log_error("No entry table");
                     }
                 } else {
                     log_error("Message invalide : %s", message_from_client);
+                    pipe_write(pipes_client[i], message_from_data);
                 }
                 message_free(&msg);
+            }
+        }
+        for (int i = 0; i < nb_server; i++) {
+            if (pipes_server[i]->ds_file_open == 1) {
+                continue;
+            }
+            int read_rt = pipe_read(pipes_server[i], message_from_data, MESSAGE_SIZE);
+            if (read_rt > 0) {
+                message msg;
+                if (message_from_string(&msg, message_from_data) == 0) {
+                    RoutingEntry *rt = routing_find(msg.server,msg.site,msg.menu);
+                    if (rt) {
+                        for (int i1=0; i1 < nb_fichiers;i1++) {
+                            if ( strcmp(rt->client_pipe_name_in,pipes_client[i1]->name_out_pipe) == 0 ) {
+                                pipe_write(pipes_client[i1], message_from_data);
+                            }
+                        }
+                    }
+                }else {
+                    log_error("No entry table");
+                }
             }
         }
     }

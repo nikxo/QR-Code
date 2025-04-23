@@ -1,0 +1,3 @@
+"Serveur A" 1234
+"Server 42" 5678
+"Database" 9012

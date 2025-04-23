@@ -35,17 +35,18 @@ data : data_test
 
 Pipe_file_init : deepclean_Pipe
 	mkdir Pipe_file
-	mkdir Pipe_file/Data
-	mkdir Pipe_file/Read_From_Routage
-	mkdir Pipe_file/Write_From_Routage
+	mkdir Pipe_file/Server
+	mkdir Pipe_file/Server/In
+	mkdir Pipe_file/Server/Out
+	mkdir Pipe_file/Client
+	mkdir Pipe_file/Client/In
+	mkdir Pipe_file/Client/Out
 
 routage_fifo_sim : Pipe_file_init
-	mkfifo Pipe_file/Read_From_Routage/client_0
-	mkfifo Pipe_file/Read_From_Routage/client_1
-	mkfifo Pipe_file/Write_From_Routage/client_0
-	mkfifo Pipe_file/Write_From_Routage/client_1
-	mkfifo Pipe_file/Data/data_0
-	mkfifo Pipe_file/Data/data_1
+	mkfifo Pipe_file/Client/In/client_0
+	mkfifo Pipe_file/Client/In/client_1
+	mkfifo Pipe_file/Client/Out/client_0
+	mkfifo Pipe_file/Client/Out/client_1
 
 routage_build :
 	@mkdir -p sys/build
@@ -84,9 +85,10 @@ data_test : data_build
 clean:
 	@rm -f build/*.o
 	@rm -f tests/*
-	@rm -f Pipe_file/Data/*
-	@rm -f Pipe_file/Read_From_Routage/*
-	@rm -f Pipe_file/Write_From_Routage/*
+	@rm -f Pipe_file/Client/In/*
+	@rm -f Pipe_file/Client/Out/*
+	@rm -f Pipe_file/Server/In/*
+	@rm -f Pipe_file/Server/Out/*
 	@rm -f sys/tests/*
 	@rm -f sys/build/*.o
 
