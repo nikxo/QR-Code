@@ -23,7 +23,7 @@ void message_client(const char *send_message, const char *receive_message){
   /*Initialisation du pipe*/
   /*Pipe denvoie : send_message
 	Pipe de reception : receive_message*/
-  pipe_init(&client_connect, send_message, receive_message);
+  pipe_init(&client_connect, receive_message,send_message);
 
   char buffer[BUFSIZE];
 
@@ -89,11 +89,11 @@ int main(){
   int client_id = -1;
 
   for(int i = 0; i <= MAX_CLIENT; i++){
-  snprintf(send_message, sizeof(send_message), "Pipe_file/Write_From_Routage/client_%d.fifo", i);
+  snprintf(send_message, sizeof(send_message), "Pipe_file/Client/Out/client_%d", i);
     	if(access(send_message, F_OK) != 0){
           client_id = i;
           break;
-        }
+    	}
   }
 
   if(client_id == -1){
@@ -101,7 +101,7 @@ int main(){
     return 1;
   }
 
-  snprintf(receive_message, sizeof(receive_message), "Pipe_file/Read_From_Routage/client_%d.fifo", client_id);
+  snprintf(receive_message, sizeof(receive_message), "Pipe_file/Client/In/client_%d", client_id);
 
   if(mkfifo(receive_message, 0666) == -1){
     log_error("Error receive_message mkfifo");
@@ -115,5 +115,6 @@ int main(){
 
   printf("------Client lancé (ID %d)------\n",client_id);
   message_client(send_message, receive_message);
+
   return 0;
 }

@@ -68,6 +68,7 @@ client_build :
 client_test : client_build
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
+	$(CLIENT_EXEC)
 
 data_build :
 	@mkdir -p sys/build
@@ -78,18 +79,11 @@ data_test : data_build
 	$(CC) $(CFLAGS) -o $(TEST)Database_9012 $(DATA)data.c $(LINKER_C)
 
 
-test_systeme_without_client: deepclean routage_fifo_sim data_test routage_test_no_sim
+test_systeme: deepclean data_test routage_test_no_sim
 	@echo "Lancement des serveurs dans des terminaux séparés..."
 
 	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
 	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
-
-	sleep 2
-	@echo " "
-	@echo "------------------TEST------------------"
-	@echo "|D|9012|5678|9012||" > Pipe_file/Client/Out/client_0
-	@cat Pipe_file/Client/In/client_0
-
 
 ## pipe // message
 clean:
