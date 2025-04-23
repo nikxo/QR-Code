@@ -2,15 +2,13 @@
 // Created by nico on 24/03/25.
 //
 
-
 #include "routage.h"
-
-
 
 int main(int argc, char *argv[]) {
     ServerInfo server[HANDLER_SERVER];
     Pipe **pipes_client = malloc(HANDLER_NB * sizeof(Pipe*));
     Pipe **pipes_server = malloc(HANDLER_NB * sizeof(Pipe*));
+    char message_error[1024];
 
     int nb_server = create_fifos_from_file("sys/routage/Server_list.txt","Pipe_file/Server/In","Pipe_file/Server/Out",server);
     init_server_pipe(pipes_server,server,nb_server);
@@ -46,18 +44,26 @@ int main(int argc, char *argv[]) {
                             if (rt->server == server[i1].id) {
                                 log_info("Server Found : %d",server[i1].id);
                                 wr = pipe_write(pipes_server[i1], message_from_client);
+                                if (wr == -1) {
+                                    strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'P'));
+                                    pipe_write(pipes_client[i], message_error);
+                                }
                             }
                         }
                         if (wr == 0) {
                             log_info("Server Not found : %d",rt->server);
+                            strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'S'));
+                            pipe_write(pipes_client[i], message_error);
                         }
-
                     }else {
                         log_error("No entry table");
+                        strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'R'));
+                        pipe_write(pipes_client[i], message_error);
                     }
                 } else {
                     log_error("Message invalide : %s", message_from_client);
-                    pipe_write(pipes_client[i], message_from_data);
+                    strcpy(message_error,error_format(msg.server,msg.site,msg.menu,0));
+                    pipe_write(pipes_client[i], message_error);
                 }
                 message_free(&msg);
             }
@@ -72,14 +78,23 @@ int main(int argc, char *argv[]) {
                 if (message_from_string(&msg, message_from_data) == 0) {
                     RoutingEntry *rt = routing_find(msg.server,msg.site,msg.menu);
                     if (rt) {
+                        int wr = 0;
                         for (int i1=0; i1 < nb_fichiers;i1++) {
                             if ( strcmp(rt->client_pipe_name_in,pipes_client[i1]->name_out_pipe) == 0 ) {
-                                pipe_write(pipes_client[i1], message_from_data);
+                                wr = pipe_write(pipes_client[i1], message_from_data);
+                            }
+                            if (wr == -1) {
+                                strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'P'));
+                                pipe_write(pipes_client[i], message_error);
+                            }else {
+                                routing_remove(msg.server, msg.site, msg.menu);
                             }
                         }
                     }
                 }else {
                     log_error("No entry table");
+                    strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'R'));
+                    pipe_write(pipes_client[i], message_error);
                 }
             }
         }

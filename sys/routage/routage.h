@@ -148,6 +148,27 @@ void init_server_pipe(Pipe **pipes,ServerInfo server[HANDLER_SERVER], const int 
     }
 }
 
+char* error_format(unsigned id_serveur,unsigned id_lieu,unsigned id_menu, char error_indic) {
+
+    const char* texte_erreur;
+    switch (error_indic) {
+        case 'S': texte_erreur = "Unknow server"; break;
+        case 'P': texte_erreur = "Pipe process error"; break;
+        case 'R': texte_erreur = "Routing table error"; break;
+        default:  texte_erreur = "Unknow error"; break;
+    }
+
+    size_t size = 1 + 3 * 5 + strlen(texte_erreur) + 5 + 1;
+    char* formatted = malloc(size);
+
+    if (formatted == NULL) {
+        return NULL;
+    }
+
+    snprintf(formatted, size, "|E|%u|%u|%u|%s|", id_serveur, id_lieu, id_menu, texte_erreur);
+
+    return formatted;
+}
 
 int create_fifos_from_file(const char *filename, const char *fifo_dir_in, const char *fifo_dir_out, ServerInfo servers[HANDLER_SERVER]) {
     FILE *file = fopen(filename, "r");
