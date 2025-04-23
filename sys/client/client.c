@@ -75,13 +75,8 @@ void message_client(const char *send_message, const char *receive_message){
   /*Envoie du message dans le pipe nomme a laide du pipe_write*/
   if(pipe_write(&client_connect, message_string) == -1){
     log_error("Error pipe write");
-    free(message_string);
     return;
   }
-
-  /*Liberer la memoire*/
-  free(message_string);
-  message_free(message);
 }
 
 int main(){
