@@ -19,7 +19,7 @@ TEST = sys/tests/
 BUILD = sys/build/
 CLIENT_EXEC = ./sys/tests/client
 ROUTAGE_EXEC = ./sys/tests/routage
-DATA_EXEC = ./sys/tests/data
+DATA_EXEC = ./sys/tests/
 LINKER_OBJS = $(BUILD)routage.o $(BUILD)pipe.o $(BUILD)message.o
 LINKER_C = src/pipe.c src/message.c src/log.c
 
@@ -55,12 +55,12 @@ routage_build :
 routage_test_sim : routage_build routage_fifo_sim
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
-	$(ROUTAGE_EXEC)
+	$(ROUTAGE_EXEC) &
 
 routage_test_no_sim : routage_build
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
-	$(ROUTAGE_EXEC)
+
 
 
 client_build :
@@ -70,16 +70,27 @@ client_build :
 client_test : client_build
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
-	$(CLIENT_EXEC)
 
 data_build :
 	@mkdir -p sys/build
-	$(CC) $(CFLAGS) -c $(DATA)data.c -o $(BUILD)data.o
+	$(CC) $(CFLAGS) -c $(DATA)data.c -o $(BUILD)Database_9012.o &
 
 data_test : data_build
 	@mkdir -p sys/tests
-	$(CC) -D TEST $(CFLAGS) -o $(TEST)data $(DATA)data.c
-	$(DATA_EXEC)
+	$(CC) $(CFLAGS) -o $(TEST)Database_9012 $(DATA)data.c $(LINKER_C)
+
+
+test_systeme_without_client: routage_test_no_sim data_test
+	@echo "Lancement des serveurs dans des terminaux séparés..."
+
+	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
+
+	sleep 2
+	@echo "------------------TEST------------------"
+	@echo "|D|9012|5678|9012||" > Pipe_file/Client/Out/client_0
+	@cat Pipe_file/Client/In/client_0
+
 
 ## pipe // message
 clean:

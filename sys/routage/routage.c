@@ -15,23 +15,19 @@ int main(int argc, char *argv[]) {
     while (true) {
         char fichiers_tab[HANDLER_NB][FICHIER_FILE_SIZE];
         char *rs = multi_pipe_read_client();
-        int nb_fichiers = result_into_array(rs, fichiers_tab);
-        /*if (nb_fichiers > 0) {
-            printf("\nNombre de fichiers trouvés : %d\n", nb_fichiers);
-            for (int i = 0; i < nb_fichiers; i++) {
-                printf("Fichier %d : %s\n", i, fichiers_tab[i]);
-            }
-        }*/
-
-        init_multi_pipe(pipes_client,fichiers_tab,nb_fichiers);
         char message_from_client[MESSAGE_SIZE];
         char message_from_data[MESSAGE_SIZE];
+        int nb_fichiers = result_into_array(rs, fichiers_tab);
+
+        init_multi_pipe(pipes_client,fichiers_tab,nb_fichiers);
 
         for (int i = 0; i < nb_fichiers ; i++) {
             if (pipes_client[i]->ds_file_open == 1) {
                 continue;
             }
+            log_set_level(LOG_FATAL);
             int read_rt = pipe_read(pipes_client[i], message_from_client, MESSAGE_SIZE);
+            log_set_level(LOG_INFO);
             if (read_rt > 0) {
                 message msg;
                 if (message_from_string(&msg, message_from_client) == 0) {
@@ -52,18 +48,18 @@ int main(int argc, char *argv[]) {
                         }
                         if (wr == 0) {
                             log_info("Server Not found : %d",rt->server);
-                            strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'S'));
-                            pipe_write(pipes_client[i], message_error);
+                            char *error_str = message_create_error_string(&msg, "Unknow server");
+                            pipe_write(pipes_client[i], error_str);
                         }
                     }else {
                         log_error("No entry table");
-                        strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'R'));
-                        pipe_write(pipes_client[i], message_error);
+                        char *error_str = message_create_error_string(&msg, "Routing table error");
+                        pipe_write(pipes_client[i], error_str);
                     }
                 } else {
                     log_error("Message invalide : %s", message_from_client);
-                    strcpy(message_error,error_format(msg.server,msg.site,msg.menu,0));
-                    pipe_write(pipes_client[i], message_error);
+                    char *error_str = message_create_error_string(&msg, "Message invalide");
+                    pipe_write(pipes_client[i], error_str);
                 }
                 message_free(&msg);
             }
@@ -72,7 +68,9 @@ int main(int argc, char *argv[]) {
             if (pipes_server[i]->ds_file_open == 1) {
                 continue;
             }
+            log_set_level(LOG_FATAL);
             int read_rt = pipe_read(pipes_server[i], message_from_data, MESSAGE_SIZE);
+            log_set_level(LOG_INFO);
             if (read_rt > 0) {
                 message msg;
                 if (message_from_string(&msg, message_from_data) == 0) {
@@ -84,8 +82,8 @@ int main(int argc, char *argv[]) {
                                 wr = pipe_write(pipes_client[i1], message_from_data);
                             }
                             if (wr == -1) {
-                                strcpy(message_error,error_format(msg.server,msg.site,msg.menu,'P'));
-                                pipe_write(pipes_client[i], message_error);
+                                char *error_str = message_create_error_string(&msg, "Pipe process error");
+                                pipe_write(pipes_client[i], error_str);
                             }else {
                                 routing_remove(msg.server, msg.site, msg.menu);
                             }
