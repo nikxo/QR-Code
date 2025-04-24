@@ -7,6 +7,7 @@
 #define HANDLER_SERVER 10
 #define MAX_LINE 256
 #define FIFO_NAME_MAX 128
+#include <time.h>
 #ifndef ROUTAGE_H
 #define ROUTAGE_H
 
@@ -67,13 +68,14 @@ RoutingEntry *routing_find(unsigned server, unsigned site, unsigned menu) {
     return NULL;
 }
 
-void routing_remove(unsigned server, unsigned site, unsigned menu) {
+void routing_remove(unsigned server, unsigned site, unsigned menu, char *client_pipe_in) {
+    log_info("<Server> Removed from routing table : %u %u %u %s",server,site,menu,client_pipe_in);
     RoutingEntry **indirect = &routing_table;
     while (*indirect != NULL) {
         RoutingEntry *entry = *indirect;
         if (entry->server == server &&
             entry->site == site &&
-            entry->menu == menu) {
+            entry->menu == menu && strcmp(client_pipe_in, entry->client_pipe_name_in) == 0) {
             *indirect = entry->next;
             free(entry->client_pipe_name_in);
             free(entry);
@@ -92,7 +94,7 @@ char* multi_pipe_read_client() {
         sprintf(buffer_name_in, "Pipe_file/Client/In/client_%d", i);
 
         if (access(buffer_name_in, F_OK) == 0) {
-            // printf("Le fichier %s existe. (multi_pipe_read_client)\n", buffer_name_in);
+            //printf("Le fichier %s existe. (multi_pipe_read_client)\n", buffer_name_in);
             strcpy(pipe_tab[i], buffer_name_in);
         } else {
             pipe_tab[i][0] = '\0';
@@ -148,27 +150,7 @@ void init_server_pipe(Pipe **pipes,ServerInfo server[HANDLER_SERVER], const int 
     }
 }
 
-char* error_format(unsigned id_serveur,unsigned id_lieu,unsigned id_menu, char error_indic) {
 
-    const char* texte_erreur;
-    switch (error_indic) {
-        case 'S': texte_erreur = "Unknow server"; break;
-        case 'P': texte_erreur = "Pipe process error"; break;
-        case 'R': texte_erreur = "Routing table error"; break;
-        default:  texte_erreur = "Unknow error"; break;
-    }
-
-    size_t size = 1 + 3 * 5 + strlen(texte_erreur) + 5 + 1;
-    char* formatted = malloc(size);
-
-    if (formatted == NULL) {
-        return NULL;
-    }
-
-    snprintf(formatted, size, "|E|%u|%u|%u|%s|", id_serveur, id_lieu, id_menu, texte_erreur);
-
-    return formatted;
-}
 
 int create_fifos_from_file(const char *filename, const char *fifo_dir_in, const char *fifo_dir_out, ServerInfo servers[HANDLER_SERVER]) {
     FILE *file = fopen(filename, "r");
@@ -228,4 +210,27 @@ int create_fifos_from_file(const char *filename, const char *fifo_dir_in, const 
     fclose(file);
     return count;
 }
+
+void wait_for_file_removal(const char *filename) {
+    struct timespec delay;
+    delay.tv_sec = 0;
+    delay.tv_nsec = 200000000;
+    while (access(filename, F_OK) == 0) {
+        printf("File always exist, wait ....\n");
+        nanosleep(&delay, NULL);
+    }
+    printf("File delete.\n");
+}
+
+void clean_routage(message msg,RoutingEntry *rt,Pipe **pipes,int i1) {
+    routing_remove(msg.server, msg.site, msg.menu,rt->client_pipe_name_in);
+    pipe_free(pipes[i1]);
+    pipes[i1] = NULL;
+}
+
+int is_cancel_flag(const char *str) {
+    const char *expected = "|D|1111|1111|1111||";
+    return strcmp(str, expected) == 0;
+}
+
 #endif //ROUTAGE_H
