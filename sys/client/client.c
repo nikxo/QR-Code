@@ -2,18 +2,9 @@
 // Created by nico on 24/03/25.
 //
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <sys/stat.h>
-#include "client.h"
-#include "../../src/headers/message.h"
-#include "../../src//headers/pipe.h"
-#include "../../src/headers/log.h"
 
-#define BUFSIZE 1024
-#define MAX_CLIENT 4
+#include "client.h"
+
 
 void message_client(const char *send_message, const char *receive_message){
 
@@ -24,10 +15,11 @@ void message_client(const char *send_message, const char *receive_message){
 	char buffer[BUFSIZE];
 	char reponse[BUFSIZE];
 
-	fprintf(stdout, "Scan the QR code (format : |1111|1111|1111)\nQR code :");
+	fprintf(stdout, "Scan the QR code (format : |1111|1111|1111)\nQR code : ");
 
 	if (fgets(buffer, BUFSIZE, stdin) == NULL) {
 		log_error("Error reading from stdin");
+		delete_all_pipe_file(send_message, receive_message);
 		return;
 	}
 
@@ -37,6 +29,8 @@ void message_client(const char *send_message, const char *receive_message){
 
 	if(sscanf(buffer, "|%4u|%4u|%4u", &id_serveur, &id_site, &id_menu) != 3){
 		log_error("Error format from stdin");
+		send_cancel_flag(&client_connect);
+		delete_all_pipe_file(send_message, receive_message);
 		return;
 	}
 
@@ -44,6 +38,8 @@ void message_client(const char *send_message, const char *receive_message){
 
 	if(message == NULL){
 		log_error("Error message creation");
+		send_cancel_flag(&client_connect);
+		delete_all_pipe_file(send_message, receive_message);
 		return;
 	}
 
@@ -52,6 +48,8 @@ void message_client(const char *send_message, const char *receive_message){
 	if(message_string == NULL){
 		log_error("Error message formatting");
 		free(message_string);
+		send_cancel_flag(&client_connect);
+		delete_all_pipe_file(send_message, receive_message);
 		return;
 	}
 
@@ -59,6 +57,8 @@ void message_client(const char *send_message, const char *receive_message){
 
 	if(pipe_write(&client_connect, message_string) == -1){
 		log_error("Error pipe write");
+		send_cancel_flag(&client_connect);
+		delete_all_pipe_file(send_message, receive_message);
 		return;
 	}
 
@@ -67,21 +67,23 @@ void message_client(const char *send_message, const char *receive_message){
 
 	do {
 	envoie_reponse = pipe_read(&client_connect, reponse, BUFSIZE);
-		if (envoie_reponse <= 0) {
+		/*if (envoie_reponse <= 0) {
 			usleep(2000000);
-		}
+		}*/
 	} while (envoie_reponse <= 0);
 
 	printf("Réponse du serveur : %s\n", reponse);
 
 	pipe_destroy(&client_connect);
+	delete_all_pipe_file(send_message, receive_message);
 }
+
 
 int main(){
 	char send_message[BUFSIZE], receive_message[BUFSIZE];
 	int client_id = -1;
 
-	for(int i = 0; i <= MAX_CLIENT; i++){
+	for(int i = 0; i < MAX_CLIENT; i++){
 	snprintf(send_message, sizeof(send_message), "Pipe_file/Client/Out/client_%d", i);
 		if(access(send_message, F_OK) != 0){
 			client_id = i;
@@ -98,7 +100,7 @@ int main(){
 
 	if(mkfifo(receive_message, 0666) == -1){
 		log_error("Error receive_message mkfifo");
-	return 1;
+		return 1;
 	}
 
 	if(mkfifo(send_message, 0666) == -1){
