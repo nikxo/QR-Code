@@ -40,7 +40,7 @@ void message_client(const char *send_message, const char *receive_message){
 		return;
 	}
 
-	message *message = message_new('D', id_site, id_serveur, id_menu, "");
+	message *message = message_new('D', id_serveur, id_site, id_menu, "");
 
 	if(message == NULL){
 		log_error("Error message creation");
