@@ -57,20 +57,22 @@ int main(int argc, char *argv[]) {
                             char *error_str = message_create_error_string(&msg, "Unknow server");
                             pipe_write(pipes_client[i], error_str);
                             pipe_free(pipes_client[i]);
+                            pipes_client[i] = NULL;
                         }
                     }else {
                         log_error("No entry table");
                         char *error_str = message_create_error_string(&msg, "Routing table error");
                         pipe_write(pipes_client[i], error_str);
                         pipe_free(pipes_client[i]);
+                        pipes_client[i] = NULL;
                     }
                 } else {
                     log_error("Message invalide : %s", message_from_client);
                     char *error_str = message_create_error_string(&msg, "Message invalide");
                     pipe_write(pipes_client[i], error_str);
                     pipe_free(pipes_client[i]);
+                    pipes_client[i] = NULL;
                 }
-                message_free(&msg);
             }
         }
         for (int i = 0; i < nb_server; i++) {
