@@ -2,91 +2,18 @@
 // Created by nico on 24/03/25.
 //
 
-
 #include "client.h"
 
-
-void message_client(const char *send_message, const char *receive_message){
-
-	Pipe client_connect;
-
-	pipe_init(&client_connect, receive_message,send_message);
-
-	char buffer[BUFSIZE];
-	char reponse[BUFSIZE];
-
-	fprintf(stdout, "Scan the QR code (format : |1111|1111|1111)\nQR code : ");
-
-	if (fgets(buffer, BUFSIZE, stdin) == NULL) {
-		log_error("Error reading from stdin");
-		delete_all_pipe_file(send_message, receive_message);
-		return;
-	}
-
-	buffer[strcspn(buffer, "\n")] = 0;
-
-	unsigned id_serveur = 0, id_site =0, id_menu = 0;
-
-	if(sscanf(buffer, "|%4u|%4u|%4u", &id_serveur, &id_site, &id_menu) != 3){
-		log_error("Error format from stdin");
-		send_cancel_flag(&client_connect);
-		delete_all_pipe_file(send_message, receive_message);
-		return;
-	}
-
-	message *message = message_new('D', id_serveur, id_site, id_menu, "");
-
-	if(message == NULL){
-		log_error("Error message creation");
-		send_cancel_flag(&client_connect);
-		delete_all_pipe_file(send_message, receive_message);
-		return;
-	}
-
-	char *message_string = message_to_string(message);
-
-	if(message_string == NULL){
-		log_error("Error message formatting");
-		free(message_string);
-		send_cancel_flag(&client_connect);
-		delete_all_pipe_file(send_message, receive_message);
-		return;
-	}
-
-	log_info("Message send to pipe : %s", message_string);
-
-	if(pipe_write(&client_connect, message_string) == -1){
-		log_error("Error pipe write");
-		send_cancel_flag(&client_connect);
-		delete_all_pipe_file(send_message, receive_message);
-		return;
-	}
-
-	log_info("Attente de la réponse");
-	int envoie_reponse;
-
-	do {
-	envoie_reponse = pipe_read(&client_connect, reponse, BUFSIZE);
-		/*if (envoie_reponse <= 0) {
-			usleep(2000000);
-		}*/
-	} while (envoie_reponse <= 0);
-
-	printf("Réponse du serveur : %s\n", reponse);
-
-	pipe_destroy(&client_connect);
-	delete_all_pipe_file(send_message, receive_message);
-}
-
-
-int main(){
+int main(int argc, char *argv[]){
 	char send_message[BUFSIZE], receive_message[BUFSIZE];
 	int client_id = -1;
 
 	for(int i = 0; i < MAX_CLIENT; i++){
-	snprintf(send_message, sizeof(send_message), "Pipe_file/Client/Out/client_%d", i);
+		usleep(rand() % 1000000);
+		snprintf(send_message, sizeof(send_message), "Pipe_file/Client/Out/client_%d", i);
 		if(access(send_message, F_OK) != 0){
 			client_id = i;
+			printf("id: %d\n", client_id);
 			break;
 		}
 	}
@@ -109,7 +36,15 @@ int main(){
 	}
 
 	printf("------Client lancé (ID %d)------\n",client_id);
-	message_client(send_message, receive_message);
+	if (argc == 2) {
+		direct_send(send_message,receive_message,argv[1]);
+	}else if(argc > 2) {
+		printf("Too many arguments\n");
+		return 1;
+	}else {
+		message_client(send_message, receive_message);
+	}
+
 
 	return 0;
 }
