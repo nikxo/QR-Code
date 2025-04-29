@@ -6,22 +6,21 @@
 
 int main(int argc, char *argv[]) {
     ServerInfo server[HANDLER_SERVER];
-    Pipe **pipes_client = malloc(HANDLER_NB * sizeof(Pipe*));
-    Pipe **pipes_server = malloc(HANDLER_NB * sizeof(Pipe*));
+    Pipe **pipes_client = calloc(HANDLER_NB, sizeof(Pipe*));
+    Pipe **pipes_server = calloc(HANDLER_SERVER, sizeof(Pipe*));
 
     int nb_server = create_fifos_from_file("sys/routage/Server_list.txt","Pipe_file/Server/In","Pipe_file/Server/Out",server);
     init_server_pipe(pipes_server,server,nb_server);
+
     while (true) {
         char fichiers_tab[HANDLER_NB][FICHIER_FILE_SIZE];
-        char *rs = multi_pipe_read_client();
         char message_from_client[MESSAGE_SIZE];
         char message_from_data[MESSAGE_SIZE];
-        int nb_fichiers = result_into_array(rs, fichiers_tab);
 
-        init_multi_pipe(pipes_client,fichiers_tab,nb_fichiers);
+        init_multi_pipe(pipes_client);
 
-        for (int i = 0; i < nb_fichiers ; i++) {
-            if (pipes_client[i]->ds_file_open == 1) {
+        for (int i = 0; i < HANDLER_NB ; i++) {
+            if (pipes_client[i] == NULL || pipes_client[i]->ds_file_open == 1) {
                 continue;
             }
 
@@ -75,7 +74,6 @@ int main(int argc, char *argv[]) {
             }
         }
         for (int i = 0; i < nb_server; i++) {
-
             log_set_level(LOG_FATAL);
             int read_rt = pipe_read(pipes_server[i], message_from_data, MESSAGE_SIZE);
             log_set_level(LOG_INFO);
@@ -85,17 +83,16 @@ int main(int argc, char *argv[]) {
                     RoutingEntry *rt = routing_find(msg.server,msg.site,msg.menu);
                     if (rt) {
                         int wr = 0;
-                        for (int i1=0; i1 < nb_fichiers;i1++) {
-                            log_info("Client in : %s Client Out : %s",rt->client_pipe_name_in,pipes_client[i1]->name_out_pipe);
-                            if ( strcmp(rt->client_pipe_name_in,pipes_client[i1]->name_out_pipe) == 0 ) {
+                        for (int i1=0; i1 < HANDLER_NB;i1++) {
+                            if (pipes_client[i1] != NULL && strcmp(rt->client_pipe_name_in, pipes_client[i1]->name_out_pipe) == 0) {
                                 wr = pipe_write(pipes_client[i1], message_from_data);
                                 wait_for_file_removal(rt->client_pipe_name_in);
-                                clean_routage(msg,rt,pipes_client,i1);
+                                clean_routage(msg,rt,pipes_client,fichiers_tab,i1);
                             }
                             if (wr == -1) {
                                 char *error_str = message_create_error_string(&msg, "Pipe process error");
                                 pipe_write(pipes_client[i], error_str);
-                                clean_routage(msg,rt,pipes_client,i1);
+                                clean_routage(msg,rt,pipes_client,fichiers_tab,i1);
                             }
                         }
                     }else {
