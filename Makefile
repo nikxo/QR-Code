@@ -24,6 +24,31 @@ LINKER_OBJS = $(BUILD)routage.o $(BUILD)pipe.o $(BUILD)message.o
 LINKER_C = src/pipe.c src/message.c src/log.c
 
 ## TOP LEVEL RULES
+test_system: deepclean data_test routage_test client_test launch_system
+
+	@echo "------------Test Client Simple------------"
+	sleep 2
+	$(CLIENT_EXEC) '|9012|1234|1234'
+
+	@echo "------------Test Client Simultaneous (same request -> Menu introuvable)------------"
+	sleep 2
+	$(CLIENT_EXEC) '|9012|1234|1234'
+	$(CLIENT_EXEC) '|9012|1234|1234'
+	$(CLIENT_EXEC) '|9012|1234|1234'
+
+	@echo "------------Test Client Simultaneous (different request -> ALL correct)------------"
+	sleep 2
+	$(CLIENT_EXEC) '|9012|9012|1111'
+	$(CLIENT_EXEC) '|1234|1234|4444'
+	$(CLIENT_EXEC) '|5678|5678|5678'
+
+	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
+	sleep 2
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+
 pipe: pipe.test
 message : message.test
 
@@ -32,7 +57,6 @@ client : client_test
 data : data_test
 
 ## SYS comp
-
 Pipe_file_init : deepclean_Pipe
 	mkdir Pipe_file
 	mkdir Pipe_file/Server
@@ -42,7 +66,7 @@ Pipe_file_init : deepclean_Pipe
 	mkdir Pipe_file/Client/In
 	mkdir Pipe_file/Client/Out
 
-routage_fifo_sim : Pipe_file_init
+routage_sim_manual : Pipe_file_init
 	mkfifo Pipe_file/Client/In/client_0
 	mkfifo Pipe_file/Client/In/client_1
 	mkfifo Pipe_file/Client/Out/client_0
@@ -52,12 +76,12 @@ routage_build :
 	@mkdir -p sys/build
 	$(CC) $(CFLAGS) -c $(ROUTAGE)routage.c -o $(BUILD)routage.o
 
-routage_test_sim : routage_build routage_fifo_sim
+routage_test_sim : routage_build routage_sim_manual
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
 	$(ROUTAGE_EXEC) &
 
-routage_test_no_sim : routage_build
+routage_test : routage_build
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
 
@@ -68,6 +92,8 @@ client_build :
 client_test : client_build
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
+
+client_test_sim : client_test
 	$(CLIENT_EXEC)
 
 data_build :
@@ -77,13 +103,31 @@ data_build :
 data_test : data_build
 	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)Database_9012 $(DATA)data.c $(LINKER_C)
+	$(CC) $(CFLAGS) -o $(TEST)Serveur_A_1234 $(DATA)data.c $(LINKER_C)
+	$(CC) $(CFLAGS) -o $(TEST)Server_42_5678 $(DATA)data.c $(LINKER_C)
 
-
-test_systeme: deepclean data_test routage_test_no_sim
-	@echo "Lancement des serveurs dans des terminaux séparés..."
-
+launch_system : deepclean data_test routage_test client_test
 	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
 	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
+
+launch_4_client : launch_system
+	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
+	sleep 2
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+
+launch_4_client_solo :
+	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
+	sleep 2
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+
 
 ## pipe // message
 clean:
