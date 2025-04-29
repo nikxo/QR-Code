@@ -120,15 +120,26 @@ launch_4_client : launch_system
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 
-launch_4_client_solo :
+launch_client_solo : deepclean data_test routage_test client_test
+	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind $(ROUTAGE_EXEC) ; exec bash"
+	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
+	sleep 2
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+
+valgrind_system : deepclean data_test routage_test client_test
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Database_9012.valgrind.txt $(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Serveur_A_1234.valgrind.txt $(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Server_42_5678.valgrind.txt  $(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Routage.valgrind.txt $(ROUTAGE_EXEC) ; exec bash"
 	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
 	sleep 2
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
-
-
 ## pipe // message
 clean:
 	@rm -f build/*.o
