@@ -66,8 +66,10 @@ int pipe_read(Pipe *self, char buffer[], size_t size) {
 	int ind_read = read(self->ds_file_open, buffer, size);
 
     if(ind_read == -1){
-       log_error("<pipe_read> : Can't read from %s: %s", self->name_in_pipe, strerror(errno));
-       return -1;
+      	log_set_level(LOG_FATAL);
+    	log_error("<pipe_read> : Can't read from %s: %s", self->name_in_pipe, strerror(errno));
+        log_set_level(LOG_INFO);
+       	return -1;
     }
     buffer[ind_read] = '\0';
 	if(ind_read > 0){
