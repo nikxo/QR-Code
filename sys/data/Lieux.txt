@@ -1,3 +1,3 @@
-"Le resto de la gare" 1234 "resto_gare.txt"
+"Le resto de la gare" 1234 "sys/data/resto_gare.txt"
 "La coupole" 5678 "sys/data/la_coupole.txt"
-"Le café de Jojo" 9012 "Le_café_de_Jojo.txt"
+"Le café de Jojo" 9012 "sys/data/Le_café_de_Jojo.txt"
