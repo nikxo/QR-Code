@@ -89,7 +89,6 @@ void *client_handler(void *arg) {
                     pipes_client[i] = NULL;
                     pthread_mutex_unlock(&routing_mutex);
                 }
-                message_free(&msg);
             }
         }
 

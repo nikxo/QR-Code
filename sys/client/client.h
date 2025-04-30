@@ -88,6 +88,8 @@ void direct_send(const char *send_message, const char *receive_message, const ch
     log_info("Réponse du serveur : %s\n", reponse);
 
     pipe_destroy(&client_connect);
+    free(message_string);
+    free(message);
     delete_all_pipe_file(send_message, receive_message);
 }
 
@@ -157,6 +159,8 @@ void message_client(const char *send_message, const char *receive_message) {
     log_info("Réponse du serveur : %s\n", reponse);
 
     pipe_destroy(&client_connect);
+    free(message_string);
+    free(message);
     delete_all_pipe_file(send_message, receive_message);
 }
 
