@@ -4,13 +4,17 @@
 
 #include "client.h"
 
-int main(int argc, char *argv[]){
-	char send_message[BUFSIZE], receive_message[BUFSIZE];
+
+int main(){
+
 	int client_id = -1;
+
+	signal(SIGINT, cleanup);
+	signal(SIGTERM, cleanup);
 
 	for(int i = 0; i < MAX_CLIENT; i++){
 		usleep(rand() % 1000000);
-		snprintf(send_message, sizeof(send_message), "Pipe_file/Client/Out/client_%d", i);
+		snprintf(send_message, sizeof(send_message), "Pipefile/Client/Out/client%d", i);
 		if(access(send_message, F_OK) != 0){
 			client_id = i;
 			printf("id: %d\n", client_id);
@@ -23,7 +27,7 @@ int main(int argc, char *argv[]){
 		return 1;
 	}
 
-	snprintf(receive_message, sizeof(receive_message), "Pipe_file/Client/In/client_%d", client_id);
+	snprintf(receive_message, sizeof(receive_message), "Pipefile/Client/In/client%d", client_id);
 
 	if(mkfifo(receive_message, 0666) == -1){
 		log_error("Error receive_message mkfifo");
@@ -35,8 +39,8 @@ int main(int argc, char *argv[]){
 		return 1;
 	}
 
+	pipes_created = 1;
 	printf("------Client lancé (ID %d)------\n",client_id);
-
 	message_client(send_message, receive_message);
 
 	return 0;
