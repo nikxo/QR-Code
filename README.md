@@ -121,6 +121,7 @@ Pour lancer le test du system :
    make test
 ```
 Puis entrer les QR codes manuellement.
+#### !! Après avoir fini, pensez à fermer tous les terminaux liés !!
 
 Pour tester avec Valgrind :
 ``` shell
