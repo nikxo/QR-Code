@@ -24,30 +24,12 @@ LINKER_OBJS = $(BUILD)routage.o $(BUILD)pipe.o $(BUILD)message.o
 LINKER_C = src/pipe.c src/message.c src/log.c
 
 ## TOP LEVEL RULES
-test_system: deepclean data_test routage_test client_test launch_system
 
-	@echo "------------Test Client Simple------------"
-	sleep 2
-	$(CLIENT_EXEC) '|9012|1234|1234'
-
-	@echo "------------Test Client Simultaneous (same request -> Menu introuvable)------------"
-	sleep 2
-	$(CLIENT_EXEC) '|9012|1234|1234'
-	$(CLIENT_EXEC) '|9012|1234|1234'
-	$(CLIENT_EXEC) '|9012|1234|1234'
-
-	@echo "------------Test Client Simultaneous (different request -> ALL correct)------------"
-	sleep 2
-	$(CLIENT_EXEC) '|9012|9012|1111'
-	$(CLIENT_EXEC) '|1234|1234|4444'
-	$(CLIENT_EXEC) '|5678|5678|5678'
-
-	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
-	sleep 2
-	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
-	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
-	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
-	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+init: deepclean Pipe_file_init
+	@mkdir -p sys/build
+	@mkdir -p build
+	@mkdir -p tests
+	@mkdir -p sys/tests
 
 pipe: pipe.test
 message : message.test
@@ -55,9 +37,10 @@ message : message.test
 routage : routage_test
 client : client_test
 data : data_test
+test : test_system
+valgrind : valgrind_system_4
 
-## SYS comp
-Pipe_file_init : deepclean_Pipe
+Pipe_file_init :
 	mkdir Pipe_file
 	mkdir Pipe_file/Server
 	mkdir Pipe_file/Server/In
@@ -66,47 +49,39 @@ Pipe_file_init : deepclean_Pipe
 	mkdir Pipe_file/Client/In
 	mkdir Pipe_file/Client/Out
 
-routage_sim_manual : Pipe_file_init
-	mkfifo Pipe_file/Client/In/client_0
-	mkfifo Pipe_file/Client/In/client_1
-	mkfifo Pipe_file/Client/Out/client_0
-	mkfifo Pipe_file/Client/Out/client_1
+## ---------------------System Compilation--------------------- ##
 
 routage_build :
-	@mkdir -p sys/build
 	$(CC) $(CFLAGS) -c $(ROUTAGE)routage.c -o $(BUILD)routage.o
 
-routage_test_sim : routage_build routage_sim_manual
-	@mkdir -p sys/tests
-	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
-	$(ROUTAGE_EXEC) &
-
 routage_test : routage_build
-	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)routage $(ROUTAGE)routage.c $(LINKER_C)
 
 client_build :
-	@mkdir -p sys/build
 	$(CC) $(CFLAGS) -c $(CLIENT)client.c -o $(BUILD)client.o
 
 client_test : client_build
-	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)client $(CLIENT)client.c $(LINKER_C)
 
-client_test_sim : client_test
-	$(CLIENT_EXEC)
-
 data_build :
-	@mkdir -p sys/build
 	$(CC) $(CFLAGS) -c $(DATA)data.c -o $(BUILD)Database_9012.o &
 
 data_test : data_build
-	@mkdir -p sys/tests
 	$(CC) $(CFLAGS) -o $(TEST)Database_9012 $(DATA)data.c $(LINKER_C)
 	$(CC) $(CFLAGS) -o $(TEST)Serveur_A_1234 $(DATA)data.c $(LINKER_C)
 	$(CC) $(CFLAGS) -o $(TEST)Server_42_5678 $(DATA)data.c $(LINKER_C)
 
-launch_system : deepclean data_test routage_test client_test
+## ---------------------System Test---------------------
+
+test_system: launch_system
+
+	@echo "------------Test Client Simple------------"
+	sleep 2
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) '|9012|1234|1234' ; exec bash"
+
+
+
+launch_system : clean data_test routage_test client_test
 	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
 	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
 	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
@@ -120,14 +95,26 @@ launch_4_client : launch_system
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 
-launch_4_client_solo :
+launch_client_solo : clean data_test routage_test client_test
+	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
+	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
+	sleep 2
+	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
+
+valgrind_system_4 : clean data_test routage_test client_test
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Database_9012.valgrind.txt $(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Serveur_A_1234.valgrind.txt $(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Server_42_5678.valgrind.txt  $(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Routage.valgrind.txt $(ROUTAGE_EXEC) ; exec bash"
 	@echo "------------Test Client Manual Simultaneous (different request -> ALL correct)------------"
 	sleep 2
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
-
 
 ## pipe // message
 clean:
@@ -139,15 +126,15 @@ clean:
 	@rm -f Pipe_file/Server/Out/*
 	@rm -f sys/tests/*
 	@rm -f sys/build/*.o
-
-deepclean_Pipe :
-	@rm -rf Pipe_file
+	@rm -f logs/*
 
 deepclean: clean
 	@rm -rf build
 	@rm -rf tests
 	@rm -rf sys/build
 	@rm -rf sys/tests
+	@rm -rf logs
+	@rm -rf Pipe_file
 
 format: $(SOURCES)
 	clang-format -i $^
