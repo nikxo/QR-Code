@@ -74,9 +74,9 @@ data_test : data_build
 ## ---------------------System Test---------------------
 
 launch_system : clean data_test routage_test client_test
-	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" ; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" ; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" ; exec bash"
 	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
 
 launch_4_clients : launch_system
@@ -88,9 +88,9 @@ launch_4_clients : launch_system
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 
 launch_client_solo : clean data_test routage_test client_test
-	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" ; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" ; exec bash"
+	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" ; exec bash"
 	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
 	@echo "------------ Test 1 Client ------------ "
 	sleep 2
@@ -104,9 +104,9 @@ add_4_clients :
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 
 valgrind_system_4 : clean data_test routage_test client_test
-	gnome-terminal -- bash -c "valgrind --log-file=logs/Database_9012.valgrind.txt $(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "valgrind --log-file=logs/Serveur_A_1234.valgrind.txt $(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "valgrind --log-file=logs/Server_42_5678.valgrind.txt  $(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Database_9012.valgrind.txt $(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" ; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Serveur_A_1234.valgrind.txt $(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" ; exec bash"
+	gnome-terminal -- bash -c "valgrind --log-file=logs/Server_42_5678.valgrind.txt  $(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" ; exec bash"
 	gnome-terminal -- bash -c "valgrind --log-file=logs/Routage.valgrind.txt $(ROUTAGE_EXEC) ; exec bash"
 	@echo "------------ Test 4 Client (Valgrind) ------------ "
 	sleep 2
