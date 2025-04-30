@@ -2,15 +2,14 @@
 #include "data.h"
 
 int main(int argc, const char **argv) {
-    if (argc != 5) {
-        fprintf(stderr, "Usage: %s <tube_in> <tube_out> <Lieux> <menus>\n", argv[0]);
+    if (argc != 4) {
+        fprintf(stderr, "Usage: %s <tube_in> <tube_out> <Lieux>\n", argv[0]);
         return 1;
     }
 
     const char *tube_in = argv[1];
     const char *tube_out = argv[2];
     const char *lieux_file = argv[3];
-    const char *menus_file = argv[4];
 
     Pipe *pipe = pipe_new(tube_in, tube_out);
     log_info("Serveur de données initialisé (IN: %s, OUT: %s)", tube_in, tube_out);
