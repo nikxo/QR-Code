@@ -36,15 +36,7 @@ int main(int argc, char *argv[]){
 	}
 
 	printf("------Client lancé (ID %d)------\n",client_id);
-	if (argc == 2) {
-		direct_send(send_message,receive_message,argv[1]);
-	}else if(argc > 2) {
-		printf("Too many arguments\n");
-		return 1;
-	}else {
-		message_client(send_message, receive_message);
-	}
-
+	message_client(send_message, receive_message);
 
 	return 0;
 }
