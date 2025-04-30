@@ -1,51 +1,6 @@
 
 #include "data.h"
 
-#define BUFFER_SIZE 1024
-
-char* find_menu(const char* lieux_file, unsigned site_id, unsigned menu_id) {
-    FILE* file = fopen(lieux_file, "r");
-    if (!file) {
-        log_error("Impossible d’ouvrir le fichier %s", lieux_file);
-        return NULL;
-    }
-
-    char line[BUFFER_SIZE];
-    while (fgets(line, sizeof(line), file)) {
-        unsigned id;
-        char label[BUFFER_SIZE];
-        if (sscanf(line, "%u %[^\n]", &id, label) == 2) {
-            if (id == menu_id) {
-                fclose(file);
-                return strdup(label);
-            }
-        }
-    }
-
-    fclose(file);
-    return NULL;
-}
-
-char* find_menu_file(const char* lieux_filename, unsigned site_id) {
-    FILE* file = fopen(lieux_filename, "r");
-    if (!file) {
-        log_error("Erreur d'ouverture du fichier de lieux: %s", lieux_filename);
-        return NULL;
-    }
-
-    char name[BUFFER_SIZE], filename[BUFFER_SIZE];
-    unsigned id;
-    while (fscanf(file, "\"%[^\"]\" %u \"%[^\"]\"\n", name, &id, filename) == 3) {
-        if (id == site_id) {
-            fclose(file);
-            return strdup(filename);
-        }
-    }
-
-    fclose(file);
-    return NULL;
-}
-
 int main(int argc, const char **argv) {
     if (argc != 5) {
         fprintf(stderr, "Usage: %s <tube_in> <tube_out> <Lieux> <menus>\n", argv[0]);
@@ -69,7 +24,7 @@ int main(int argc, const char **argv) {
       	log_set_level(LOG_INFO);
 
         if (res <= 0) {
-            sleep(1);  // Pour éviter un spinlock si lecture échoue
+            sleep(1);
             continue;
         }
 
