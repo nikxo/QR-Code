@@ -37,7 +37,7 @@ message : message.test
 routage : routage_test
 client : client_test
 data : data_test
-test : deepclean init launch_4_client
+test : deepclean init launch_4_clients
 valgrind : valgrind_system_4
 
 Pipe_file_init :
