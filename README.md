@@ -1,3 +1,81 @@
+# Simulation d'une application pour l'accès aux menus de différents restaurant pour les clients 
+
+## Description
+L'objectif de ce projet est de simuler une application de visualisation de menus via des codes QR.  
+Il utilise un code programmé en C, ce code utilise des tubes nommés (FIFOs) entre le client, un serveur de routage et plusieurs serveurs de données.
+
+Le projet permet notamment l'envoie de requêtes, la réception de données (réponses) ainsi que la gestion des erreurs.
+
+
+## Architecture
+
+________        ____________________        _____________________
+|Client| <----> |Serveur de Routage| <----> |Serveurs de Données|
+
+
+## Processus :
+
+Chaque client crée deux FIFOs :
+
+- Pipe_file/Client/Out/client_<id> pour envoyer
+
+- Pipe_file/Client/In/client_<id> pour recevoir
+
+Serveur de Routage :
+
+- Crée des FIFOs sous :
+
+	- Pipe_file/Server/In/<nom>_<id>
+
+	- Pipe_file/Server/Out/<nom>_<id>
+
+- Reçoit les messages de type '**D**' (Demande), cherche la route, et envoie la demande vers le bon serveur de donnée.
+
+- Reçoit la réponse '**R**' (Réponse) ou '**E**' (Erreur) de la part du serveur de donnée et renvoie au client le message complet.
+
+
+Serveur de Données :
+
+- Lit deux fichiers :
+
+	- Fichier de lieux (**Lieu.txt**) : "NomSite" site_id "menu_file"
+
+	- Fichier de menus (**Nom_Menu.txt**) : menu_id "libellé"
+
+- Sur requête **D**, renvoie :
+
+	- **R** + contenu du menu qui a été trouvé.
+
+	- **E** + message d’erreur.
+
+## Pré-requis
+
+Compilateur : **gcc**
+
+
+## Compilation
+1. Clonez le dépôt :
+
+`git clone https://git.esiee.fr/beaudetn/el-3032.git`
+`cd repertoire_clone`
+
+2. Lancer avec make :
+
+make
+
+Le binaire client, routage et data seront générés.
+
+
+## Exécution
+
+Pour lancer le test du system `make test`
+
+Puis entrer les QR codes manuellement.
+
+
+Auteurs : Vadim LEUPE, Nicolas BEAUDET
+
+
 # Structure du projet
 ```
 ├── src/                      # Code source
@@ -9,146 +87,3 @@
 ├── Makefile                  # Makefile
 └── README.md                 # Ce fichier
 ```
-
-# Usage
-
-## Run --- Test
-
-Execute le programme de test.
-
-```shell
-> make
-```
-
-## Clean
-
-Nettoie les fichiers intermédiaires.
-
-```shell
-> make clean
-```
-
-## Clean all
-
-Nettoie tous les fichiers générés.
-
-```shell
-> make deepclean
-```
-
-## Format
-
-Formatte le code source.
-
-```shell
-> make format
-```
-
-## Lint --- Tidy
-
-Lint le code source.
-
-```shell
-> make tidy
-```
-
-## Valgrind
-
-Vérifie les fuites mémoires.
-
-```shell
-> make message.valgrind
-```
-
-# Gère les messages
-
-## Demande
-
-```
-|D|<serveur - 4 chiffres>|<site - 4 chiffres>|<menu - 4 chiffres>||
-```
-
-## Réponse
-
-```
-|R|<serveur - 4 chiffres>|<site - 4 chiffres>|<menu - 4 chiffres>|<message - text>|
-```
-
-## Erreur
-
-```
-|E|<serveur - 4 chiffres>|<site - 4 chiffres>|<menu - 4 chiffres>|<message - text>|
-```
-
-
-# Tooling
-
-## Clang
-
-Clang est un compilateur C.
-
-Votre distribution Linux doit avoir un paquet nommé `clang` ou équivalent.
-
-### Example --- Debian
-
-```shell
-> sudo apt install clang
-```
-
-## Valgrind
-
-Valgrind est un outil de débogage qui permet de détecter les fuites mémoires.
-
-Votre distribution Linux doit avoir un paquet nommé `valgrind` ou équivalent.
-
-### Example --- Debian
-
-```shell
-> sudo apt install valgrind
-```
-
-## Clang-format
-
-Clang-format est un outil de formatage de code.
-
-Votre distribution Linux doit avoir un paquet nommé `clang-format` ou équivalent.
-
-### Example --- Debian
-
-```shell
-> sudo apt install clang-format
-```
-
-## Clang-tidy
-
-Clang-tidy est un outil d'analyse statique de code.
-
-Votre distribution Linux doit avoir un paquet nommé `clang-tidy` ou équivalent.
-
-### Example --- Debian
-
-```shell
-> sudo apt install clang-tidy
-```
-
-## include-what-you-use
-
-Include-what-you-use est un outil qui vérifie que les fichiers d'en-tête inclus sont nécessaires.
-
-Votre distribution Linux doit avoir un paquet nommé `include-what-you-use` ou équivalent.
-
-### Example --- Debian
-
-```shell
-> sudo apt install iwyu
-```
-
-
-# ToDo
-
-- [ ] Ajouter les champs dans la structure de message (dans `message.h`)
-- [ ] Ajouter les arguments dans les fonctions `message_init` et `message_free` (dans `message.h` et `message.c`)
-- [ ] Ajouter le code des fonctions de message (dans `message.c`)
-- [ ] Compléter les tests des fonctions de message (`ToDo` dans `message.c`)
-- [ ] `make` doit finir sur le message `All tests passed!`
-- [ ] `make message.valgrind` ne doit pas indiquer de fuite mémoire (`still reachable` sont ok).
