@@ -13,7 +13,6 @@ int main(int argc, char *argv[]) {
     init_server_pipe(pipes_server,server,nb_server);
 
     while (true) {
-        char fichiers_tab[HANDLER_NB][FICHIER_FILE_SIZE];
         char message_from_client[MESSAGE_SIZE];
         char message_from_data[MESSAGE_SIZE];
 
@@ -89,12 +88,12 @@ int main(int argc, char *argv[]) {
                             if (pipes_client[i1] != NULL && strcmp(rt->client_pipe_name_in, pipes_client[i1]->name_out_pipe) == 0) {
                                 wr = pipe_write(pipes_client[i1], message_from_data);
                                 wait_for_file_removal(rt->client_pipe_name_in);
-                                clean_routage(msg,rt,pipes_client,fichiers_tab,i1);
+                                clean_routage(msg,rt,pipes_client,i1);
                             }
                             if (wr == -1) {
                                 char *error_str = message_create_error_string(&msg, "Pipe process error");
                                 pipe_write(pipes_client[i], error_str);
-                                clean_routage(msg,rt,pipes_client,fichiers_tab,i1);
+                                clean_routage(msg,rt,pipes_client,i1);
                             }
                         }
                     }else {

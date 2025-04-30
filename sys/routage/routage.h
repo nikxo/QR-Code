@@ -180,7 +180,7 @@ void wait_for_file_removal(const char *filename) {
     printf("File delete.\n");
 }
 
-void clean_routage(message msg, RoutingEntry *rt, Pipe **pipes, char fichiers[HANDLER_NB][FICHIER_FILE_SIZE], int i1) {
+void clean_routage(message msg, RoutingEntry *rt, Pipe **pipes, int i1) {
     log_info("Cleaning routage : %s\n", rt->client_pipe_name_in);
     routing_remove(msg.server, msg.site, msg.menu, rt->client_pipe_name_in);
     pipe_free(pipes[i1]);
