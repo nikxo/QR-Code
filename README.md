@@ -59,31 +59,74 @@ Compilateur : **gcc**
 `git clone https://git.esiee.fr/beaudetn/el-3032.git`
 `cd repertoire_clone`
 
-2. Lancer avec make :
+2. Initialisation avec make :
 
-make
+```shell
+   make init
+```
+Le binaire client, routage, data et les dossiers necessaires seront générés.
 
-Le binaire client, routage et data seront générés.
+## Make Rule
 
-
-## Exécution
-
-Pour lancer le test du system `make test`
-
+Pour lancer le test du system :
+``` shell
+   make test
+```
 Puis entrer les QR codes manuellement.
 
+Pour tester avec Valgrind :
+``` shell
+   make valgrind
+```
+Les logs sont present dans le dossier logs
 
-Auteurs : Vadim LEUPE, Nicolas BEAUDET
+### Auteurs
+Vadim LEUPE, Nicolas BEAUDET
 
 
 # Structure du projet
 ```
-├── src/                      # Code source
-│   ├── log.c                 # Fonctions de log --- Rien à faire
-│   ├── log.h                 # En-tête des fonctions de log --- Rien à faire
-│   ├── message.c             # Fonctions de message --- À compléter
-│   └── message.h             # En-tête des fonctions de message --- À compléter
-├── LICENSE                   # License
-├── Makefile                  # Makefile
-└── README.md                 # Ce fichier
+Projet/
+├── build/                     # Dossier de build (artéfacts générés)
+├── cmake-build-debug/         # Build CMake en mode Debug
+├── logs/                      # Dossier log valgrind
+├── Pipe_file/                 # Arborescence des FIFOs pour la comm
+│   ├── Client/                # → canaux clients
+│   │   ├── In/                #     FIFOs entrantes (client → handler)
+│   │   └── Out/               #     FIFOs sortantes (handler → client)
+│   └── Server/                # → canaux serveurs
+│       ├── In/                #     FIFOs entrantes (handler → serveur)
+│       └── Out/               #     FIFOs sortantes (serveur → handler)
+├── src/                       # Code source commun (log, message, pipe…)
+│   ├── headers/               # En-têtes partagées
+│   │   ├── log.h              # Déclarations de log
+│   │   ├── message.h          # Déclarations de message
+│   │   └── pipe.h             # Déclarations de gestion de FIFO
+│   ├── log.c                  # Implémentation des fonctions de log
+│   ├── message.c              # Implémentation des fonctions de message
+│   └── pipe.c                 # Implémentation des fonctions de pipe
+├── sys/                       # Modules système
+│   ├── build/                 # Artefacts/scripts de build propres
+│   ├── client/                # Module client
+│   │   ├── client.c           # Implémentation du client       
+│   │   └── client.h           # Interface du client            
+│   ├── data/                  # Module “serveur de données”
+│   │   ├── data.c             # Implémentation des requêtes     
+│   │   ├── data.h             # Interface des données           
+│   │   ├── Lieux.txt          # Mapping site → fichier de menu
+│   │   ├── la_coupole.txt     # Exemples de menus
+│   │   ├── Le_café_de_Jojo.txt
+│   │   └── resto-gare.txt
+│   └── routage/               # Module de routage
+│       ├── routage.c          # Implémentation du router        
+│       ├── routage.h          # Interface du router             
+│       └── Server_list.txt    # Liste des serveurs
+├── tests/                     # Tests unitaires et d’intégration
+│   └── tests/                 # (fichiers de tests)
+├── .gitignore                 # Règles Git ignore
+├── LICENSE                    # Licence du projet
+├── Makefile                   # Règles de compilation
+└── README.md                  # Documentation du projet
+
+
 ```
