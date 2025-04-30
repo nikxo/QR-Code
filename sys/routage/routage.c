@@ -13,7 +13,6 @@ static pthread_mutex_t routing_mutex = PTHREAD_MUTEX_INITIALIZER;
 void *client_handler(void *arg) {
     (void)arg;
     char message_from_client[MESSAGE_SIZE];
-    char fichiers_tab[HANDLER_NB][FICHIER_FILE_SIZE];
 
     while (true) {
         pthread_mutex_lock(&routing_mutex);
