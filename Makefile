@@ -30,6 +30,7 @@ init: deepclean Pipe_file_init
 	@mkdir -p build
 	@mkdir -p tests
 	@mkdir -p sys/tests
+	@mkdir -p logs
 
 pipe: pipe.test
 message : message.test
@@ -87,11 +88,7 @@ launch_4_clients : launch_system
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
 
-launch_client_solo : clean data_test routage_test client_test
-	gnome-terminal -- bash -c "$(DATA_EXEC)Database_9012  "Pipe_file/Server/Out/Database_9012" "Pipe_file/Server/In/Database_9012" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(DATA_EXEC)Serveur_A_1234  "Pipe_file/Server/Out/Serveur_A_1234" "Pipe_file/Server/In/Serveur_A_1234" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(DATA_EXEC)Server_42_5678  "Pipe_file/Server/Out/Server_42_5678" "Pipe_file/Server/In/Server_42_5678" "sys/data/Lieux.txt" "sys/data/Menus.txt"; exec bash"
-	gnome-terminal -- bash -c "$(ROUTAGE_EXEC) ; exec bash"
+launch_client_solo : launch_system
 	@echo "------------ Test 1 Client ------------ "
 	sleep 2
 	gnome-terminal -- bash -c "$(CLIENT_EXEC) ; exec bash"
