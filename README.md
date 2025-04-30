@@ -103,9 +103,9 @@ Compilateur : **gcc**
 
 ## Compilation
 1. Clonez le dépôt :
-
-`git clone https://git.esiee.fr/beaudetn/el-3032.git`
-`cd repertoire_clone`
+```shell
+   git clone https://git.esiee.fr/beaudetn/el-3032.git && cd el-3032
+```
 
 2. Initialisation avec make :
 
