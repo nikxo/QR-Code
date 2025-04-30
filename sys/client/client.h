@@ -3,6 +3,7 @@
 //
 #include <stdio.h>
 #include <stdlib.h>
+#include <signal.h>
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
@@ -15,6 +16,11 @@
 #define CANCEL_FLAG "|D|0321|0201|0011||"
 #ifndef CLIENT_H
 #define CLIENT_H
+
+int pipes_created = 0;
+char send_message[BUFSIZE];
+char receive_message[BUFSIZE];
+Pipe client_connect;
 
 int delete_pipe_file(const char *filename) {
     if (remove(filename) == 0) {
@@ -36,8 +42,6 @@ void send_cancel_flag(Pipe *pipe) {
 }
 
 void message_client(const char *send_message, const char *receive_message) {
-
-    Pipe client_connect;
 
     pipe_init(&client_connect, receive_message,send_message);
 
@@ -106,4 +110,11 @@ void message_client(const char *send_message, const char *receive_message) {
     delete_all_pipe_file(send_message, receive_message);
 }
 
+void cleanup(int signum) {
+    if (pipes_created == 1) {
+        send_cancel_flag(&client_connect);
+        delete_all_pipe_file(send_message, receive_message);
+    }
+    exit(EXIT_FAILURE);
+}
 #endif //CLIENT_H

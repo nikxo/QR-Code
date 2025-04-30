@@ -4,9 +4,13 @@
 
 #include "client.h"
 
-int main(int argc, char *argv[]){
-	char send_message[BUFSIZE], receive_message[BUFSIZE];
+
+int main(){
+
 	int client_id = -1;
+
+	signal(SIGINT, cleanup);
+	signal(SIGTERM, cleanup);
 
 	for(int i = 0; i < MAX_CLIENT; i++){
 		usleep(rand() % 1000000);
@@ -35,6 +39,7 @@ int main(int argc, char *argv[]){
 		return 1;
 	}
 
+	pipes_created = 1;
 	printf("------Client lancé (ID %d)------\n",client_id);
 	message_client(send_message, receive_message);
 
